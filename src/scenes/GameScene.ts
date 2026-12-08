@@ -14,6 +14,7 @@ import type { Player } from '@/entities/Player';
 import type { Spring } from '@/entities/Spring';
 import { getLevel, nextLevel } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
+import { beep } from '@/systems/sfx';
 import { input } from '@/systems/InputManager';
 import { LevelManager } from '@/systems/LevelManager';
 import { save } from '@/systems/SaveManager';
@@ -47,6 +48,7 @@ export class GameScene extends Phaser.Scene {
   levelDef!: LevelDef;
 
   private finished = false;
+  private frostLabel?: Phaser.GameObjects.Text;
   private dying = false;
   private tuning?: TuningPanel;
   /** Last-seen platform positions, so we can compute their per-frame motion. */
@@ -108,6 +110,20 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.bindKeys();
+
+    this.frostLabel = undefined;
+    if (this.level.frostTiles.length > 0) {
+      this.frostLabel = this.add
+        .text(16, GAME.HEIGHT - 32, 'FROZEN  [F]', {
+          fontFamily: 'monospace',
+          fontSize: '18px',
+          color: '#8fdcff',
+          backgroundColor: '#10203a',
+          padding: { x: 8, y: 4 },
+        })
+        .setScrollFactor(0)
+        .setDepth(DEPTH.effects);
+    }
 
     this.events.once('shutdown', () => {
       this.scene.stop(SCENES.HUD);
@@ -200,6 +216,11 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     const frozen = this.level.frozen;
+    beep(frozen ? 400 : 900, frozen ? 1200 : 200, 0.2);
+    this.frostLabel
+      ?.setText(frozen ? 'FROZEN  [F]' : 'THAWED  [F]')
+      .setColor(frozen ? '#8fdcff' : '#ffb46b');
+    this.burst(this.player.x, this.player.y, frozen ? 0x8fdcff : 0xffb46b, 14);
     bus.emit('toast', { text: frozen ? 'FROZEN' : 'THAWED' });
     this.cameras.main.flash(120, frozen ? 140 : 255, frozen ? 210 : 180, frozen ? 255 : 100);
   }
@@ -209,6 +230,7 @@ export class GameScene extends Phaser.Scene {
   private handleCoin(coin: Coin): void {
     if (!coin.collect()) return;
     gameState.addCoin();
+    beep(900, 1500, 0.1);
     this.burst(coin.x, coin.y, 0xffd166, 6);
   }
 
@@ -248,6 +270,7 @@ export class GameScene extends Phaser.Scene {
     this.dying = true;
 
     this.player.kill();
+    beep(300, 60, 0.4);
     const alive = gameState.loseLife();
     this.cameras.main.shake(140, 0.009);
 
@@ -265,6 +288,7 @@ export class GameScene extends Phaser.Scene {
   private completeLevel(): void {
     if (this.finished || this.dying) return;
     this.finished = true;
+    beep(500, 1400, 0.45);
 
     this.player.body.setVelocity(0, 0);
     this.player.body.enable = false;
