@@ -33,6 +33,10 @@ export class LevelManager {
 
   goal?: Goal;
 
+  /** Ice and snow tiles: solid only while the world is frozen. */
+  readonly frostTiles: Phaser.GameObjects.Rectangle[] = [];
+  frozen = true;
+
   private solidGrid = new Set<string>();
   private spawned: Phaser.GameObjects.GameObject[] = [];
 
@@ -56,6 +60,30 @@ export class LevelManager {
     this.spawnObjects();
 
     this.scene.physics.world.setBounds(0, 0, this.widthPx, this.heightPx);
+  }
+
+  /** Freeze or thaw. Returns false if freezing would trap `actor` inside a tile. */
+  toggleFrost(actor: Phaser.Physics.Arcade.Body): boolean {
+    const next = !this.frozen;
+    const blocked =
+      next &&
+      this.frostTiles.some((tile) => {
+        const body = tile.body as Phaser.Physics.Arcade.StaticBody;
+        return (
+          actor.right > body.left &&
+          actor.left < body.right &&
+          actor.bottom > body.top &&
+          actor.top < body.bottom
+        );
+      });
+    if (blocked) return false;
+
+    this.frozen = next;
+    for (const tile of this.frostTiles) {
+      (tile.body as Phaser.Physics.Arcade.StaticBody).enable = next;
+      tile.setAlpha(next ? 1 : 0.25);
+    }
+    return true;
   }
 
   /** Tile coordinates -> centre of that tile, in pixels. */
@@ -101,6 +129,17 @@ export class LevelManager {
           case 'spike':
             this.spawned.push(new Spikes(this.scene, px, py));
             break;
+          case 'ice':
+          case 'snow': {
+            const color = kind === 'ice' ? 0x8fdcff : 0xffffff;
+            const tile = this.scene.add
+              .rectangle(px, py, this.tileSize, this.tileSize, color)
+              .setStrokeStyle(2, 0x4a90c2)
+              .setDepth(DEPTH.tiles);
+            this.scene.physics.add.existing(tile, true);
+            this.frostTiles.push(tile);
+            break;
+          }
           case 'spring':
             this.spawned.push(new Spring(this.scene, px, py));
             break;

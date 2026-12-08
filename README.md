@@ -27,11 +27,18 @@ The game must remain named **Decodify** across the title screen, browser tab (`i
 | Jump | `Space`, `W`, `Z`, or Up |
 | Pause | `Esc` or `P` |
 | Restart level | `R` |
+| Frost Shift (freeze / thaw) | `F` |
 | Unlock all levels (Level Select) | `U` |
 | Tuning panel | `~` (backtick) |
 | Erase saved progress | `R` twice on the title screen |
 
 Touch devices get on-screen controls automatically. The base game ships silent on purpose; adding sound and music is [Challenge 11](docs/CHALLENGES.md#challenge-11--give-it-a-voice).
+
+## Our changes
+
+- **Frost Shift:** `F` toggles ice bridges and snow walls between solid and passable.
+- **New levels:** 1-3 "Thin Ice" and 1-4 "Mid-Air Thaw".
+- **AI use at runtime:** none.
 
 ## Hackathon rules and judging
 

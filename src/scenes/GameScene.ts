@@ -144,6 +144,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.level.solids);
     this.physics.add.collider(this.player, this.level.oneways);
     this.physics.add.collider(this.player, this.groups.platforms);
+    this.physics.add.collider(this.player, this.level.frostTiles);
 
     this.physics.add.collider(this.groups.enemies, this.level.solids);
     this.physics.add.collider(this.groups.enemies, this.level.oneways);
@@ -183,10 +184,24 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-R', () => {
       if (!this.finished) this.scene.restart({ levelId: this.levelDef.id });
     });
+    this.input.keyboard?.on('keydown-F', (event: KeyboardEvent) => {
+      if (!event.repeat) this.shiftFrost();
+    });
     this.input.keyboard?.on('keydown-BACKTICK', () => {
       if (!this.tuning) this.tuning = new TuningPanel(this);
       this.tuning.toggle();
     });
+  }
+
+  private shiftFrost(): void {
+    if (this.finished || this.dying || this.level.frostTiles.length === 0) return;
+    if (!this.level.toggleFrost(this.player.body)) {
+      bus.emit('toast', { text: 'Too close to freeze!' });
+      return;
+    }
+    const frozen = this.level.frozen;
+    bus.emit('toast', { text: frozen ? 'FROZEN' : 'THAWED' });
+    this.cameras.main.flash(120, frozen ? 140 : 255, frozen ? 210 : 180, frozen ? 255 : 100);
   }
 
   /* ------------------------------------------------------- interaction */
